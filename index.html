@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Me.</title>
+    <style>
+        :root {
+            --bg-color: #0c0c0e;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            --accent: #4c82ff;
+            --pill-radius: 50px;
+            --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% -20%, #1c1c21 0%, #0c0c0e 80%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 860px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            opacity: 0;
+            transform: scale(0.98) translateY(10px);
+            transition: opacity 0.6s var(--ease-spring), transform 0.6s var(--ease-spring);
+        }
+
+        .container.visible {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        .title {
+            font-size: 64px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 10px;
+            background: linear-gradient(to bottom, #fff, #a1a1a1);
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Search Pill */
+        .search-pill {
+            width: 100%;
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--pill-radius);
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .search-pill:focus-within {
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        .engine-icon-active {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .engine-icon-active img {
+            width: 26px;
+            height: 26px;
+            object-fit: contain;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 22px;
+            font-weight: 400;
+            padding: 0 4px;
+        }
+
+        input::placeholder {
+            color: rgba(255,255,255,0.25);
+        }
+
+        .search-btn {
+            width: 54px;
+            height: 48px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+            margin-left: 8px;
+        }
+
+        .search-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        /* Dock (Engine Selector) */
+        .dock-container {
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--pill-radius);
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: fit-content;
+        }
+
+        .engine-item {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 18px;
+            border-radius: var(--pill-radius);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.3s, transform 0.2s;
+            border: none;
+            background: none;
+        }
+
+        .engine-item:active {
+            transform: scale(0.95);
+        }
+
+        .engine-item.active {
+            color: white;
+        }
+
+        .engine-item img {
+            width: 18px;
+            height: 18px;
+            object-fit: contain;
+        }
+
+        /* The Fluid Slider Indicator */
+        .slider-indicator {
+            position: absolute;
+            z-index: 1;
+            height: calc(100% - 12px);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: var(--pill-radius);
+            transition: all 0.4s var(--ease-spring);
+            pointer-events: none;
+            left: 0;
+            top: 6px;
+        }
+
+        /* Shortcuts */
+        .shortcuts {
+            display: flex;
+            gap: 20px;
+            margin-top: 5px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .shortcut-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .key-tag {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #777;
+            text-transform: uppercase;
+        }
+
+        .dock-container {
+            max-width: 100%;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .dock-container::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="container">
+        <h1 class="title">Search Me.</h1>
+
+        <form class="search-pill" id="searchForm">
+            <div class="engine-icon-active" id="activeIconContainer">
+                <!-- Image injected by JS -->
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+
+            </div>
+            <input type="text" id="searchInput" placeholder="Search Google..." autocomplete="off" spellcheck="false">
+          
+        </form>
+
+        <div class="dock-container" id="dock">
+            <div class="slider-indicator" id="slider"></div>
+            <!-- Engine buttons injected here -->
+        </div>
+
+        <div class="shortcuts">
+            <div class="shortcut-item">
+                <span class="key-tag">↵</span> Search
+            </div>
+            <div class="shortcut-item">
+                <span class="key-tag">Tab</span> Cycle engine
+            </div>
+            <div class="shortcut-item">
+                <span class="key-tag">/</span> Focus
+            </div>
+            <div class="shortcut-item">
+                <span class="key-tag">Esc</span> Clear
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const engines = [
+            { id: 'google', name: 'Google', url: 'https://www.google.com/search?q=' },
+            { id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/?q=' },
+            { id: 'claude', name: 'Claude', url: 'https://claude.ai/new?q=' },
+            // { id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/app?q=' }, // URL prompt injection is not possible
+            { id: 'grok', name: 'Grok', url: 'https://x.com/i/grok?q=' },
+            { id: 'perplexity', name: 'Perplexity', url: 'https://www.perplexity.ai/search?q=' },
+        ];
+
+        let activeIndex = 0;
+        const searchInput = document.getElementById('searchInput');
+        const searchForm = document.getElementById('searchForm');
+        const dock = document.getElementById('dock');
+        const slider = document.getElementById('slider');
+        const activeIconContainer = document.getElementById('activeIconContainer');
+
+        function init() {
+            // Build Dock
+            engines.forEach((engine, index) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `engine-item ${index === activeIndex ? 'active' : ''}`;
+                btn.innerHTML = `<span>${engine.name}</span>`;
+                btn.onclick = () => setEngine(index);
+                dock.appendChild(btn);
+            });
+
+            setEngine(0);
+
+            // Intro animation
+            setTimeout(() => {
+                document.getElementById('container').classList.add('visible');
+                searchInput.focus();
+            }, 100);
+        }
+
+        function setEngine(index) {
+            activeIndex = index;
+            const engine = engines[activeIndex];
+            
+            // Update UI State
+            const buttons = document.querySelectorAll('.engine-item');
+            buttons.forEach((btn, idx) => {
+                btn.classList.toggle('active', idx === index);
+            });
+
+            // Update Input Overlay Icon
+            searchInput.placeholder = `Search with ${engine.name}...`;
+            // activeIconContainer.innerHTML = `<img src="${engine.icon}" alt="${engine.name}">`;
+
+            // Move Slider with precision
+            const activeBtn = buttons[index];
+            if (activeBtn) {
+                slider.style.width = `${activeBtn.offsetWidth}px`;
+                slider.style.left = `${activeBtn.offsetLeft}px`;
+            }
+        }
+
+        function cycleEngine() {
+            let nextIndex = (activeIndex + 1) % engines.length;
+            setEngine(nextIndex);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '/' && document.activeElement !== searchInput) {
+                e.preventDefault();
+                searchInput.focus();
+            }
+
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                cycleEngine();
+            }
+
+            if (e.key === 'Escape') {
+                searchInput.value = '';
+                searchInput.blur();
+            }
+        });
+
+        searchForm.onsubmit = (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            const url = engines[activeIndex].url + encodeURIComponent(query);
+            window.open(url, '_blank');
+        };
+
+        window.onload = init;
+    </script>
+</body>
+</html>
